@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gridless Clinic Sizer</title>
+<meta name="description" content="Size solar, battery and diesel backup so a Nigerian hospital ward's critical equipment keeps power through 8–20 hour daily grid outages. Monte Carlo reliability with confidence intervals, cheapest-design search and a lease-to-own comparison.">
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f4f3ef;
+  --surface: #fcfcfb;
+  --surface-2: #efeee9;
+  --border: #dddcd5;
+  --text: #0b0b0b;
+  --text-2: #52514e;
+  --muted: #7a7973;
+  --accent: #1c5cab;
+  --grid: #2a78d6;      /* series 1: grid */
+  --diesel: #eb6834;    /* series 2: diesel */
+  --battery: #1baf7a;   /* series 3: battery */
+  --pv: #eda100;        /* series 4: solar */
+  --unserved: #0b0b0b;
+  --good: #0a7a3f;
+  --bad: #b3261e;
+  --example-bg: #fff3d6;
+  --example-fg: #7a4b00;
+  --cited-bg: #dcefe3;
+  --cited-fg: #0a5a2f;
+  --seq-0: #cde2fb; --seq-1: #9ec5f4; --seq-2: #6da7ec; --seq-3: #3987e5; --seq-4: #256abf; --seq-5: #184f95; --seq-6: #0d366b;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #121211; --surface: #1a1a19; --surface-2: #232321; --border: #34342f;
+    --text: #f0efec; --text-2: #c3c2b7; --muted: #8f8e86; --accent: #86b6ef;
+    --grid: #3987e5; --diesel: #d95926; --battery: #199e70; --pv: #c98500; --unserved: #f0efec;
+    --good: #5cc98a; --bad: #f08a80;
+    --example-bg: #3a2c0c; --example-fg: #f3c96b; --cited-bg: #12351f; --cited-fg: #8fdcae;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #121211; --surface: #1a1a19; --surface-2: #232321; --border: #34342f;
+  --text: #f0efec; --text-2: #c3c2b7; --muted: #8f8e86; --accent: #86b6ef;
+  --grid: #3987e5; --diesel: #d95926; --battery: #199e70; --pv: #c98500; --unserved: #f0efec;
+  --good: #5cc98a; --bad: #f08a80;
+  --example-bg: #3a2c0c; --example-fg: #f3c96b; --cited-bg: #12351f; --cited-fg: #8fdcae;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--text); font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+a { color: var(--accent); }
+header.top { padding: 22px 24px 14px; max-width: 1400px; margin: 0 auto; }
+header.top h1 { margin: 0 0 4px; font-size: 26px; letter-spacing: -0.01em; }
+header.top p { margin: 0; color: var(--text-2); max-width: 900px; }
+.layout { display: grid; grid-template-columns: 380px 1fr; gap: 18px; padding: 0 24px 40px; max-width: 1400px; margin: 0 auto; }
+@media (max-width: 960px) { .layout { grid-template-columns: 1fr; padding: 0 16px 32px; } header.top { padding: 18px 16px 12px; } }
+.panel { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
+aside.panel { align-self: start; }
+aside h2, .card h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-2); margin: 18px 0 8px; }
+aside h2:first-child { margin-top: 0; }
+.field { display: grid; grid-template-columns: 1fr 96px; gap: 4px 8px; align-items: center; margin: 6px 0; }
+.field label { font-size: 13.5px; }
+.field input, .field select { width: 100%; font: inherit; font-size: 14px; padding: 4px 6px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--text); }
+.field select { grid-column: 2; }
+.field .src { grid-column: 1 / -1; font-size: 11.5px; margin-top: -2px; }
+.tag { display: inline-block; font-size: 11px; padding: 1px 6px; border-radius: 999px; white-space: nowrap; }
+.tag.cited { white-space: normal; border-radius: 8px; }
+.tag.example { background: var(--example-bg); color: var(--example-fg); }
+.tag.cited { background: var(--cited-bg); color: var(--cited-fg); }
+.tag.cited a { color: inherit; }
+.check { display: flex; gap: 8px; align-items: center; font-size: 13.5px; margin: 6px 0; }
+button { font: inherit; font-size: 14px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); padding: 6px 12px; cursor: pointer; }
+button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; width: 100%; padding: 10px; margin-top: 12px; }
+:root[data-theme="dark"] button.primary { color: #0b0b0b; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) button.primary { color: #0b0b0b; } }
+table.equip { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+table.equip th { text-align: left; font-weight: 600; color: var(--text-2); padding: 2px; }
+table.equip td { padding: 2px; }
+table.equip input[type=number], table.equip input[type=text] { width: 100%; font: inherit; font-size: 12.5px; padding: 2px 4px; border: 1px solid var(--border); border-radius: 4px; background: var(--surface); color: var(--text); }
+table.equip td.n { width: 40px; }
+table.equip td.n input { padding: 2px 3px; -moz-appearance: textfield; appearance: textfield; }
+table.equip input::-webkit-inner-spin-button, table.equip input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+table.equip td:first-child input { min-width: 0; }
+table.equip td:first-child { min-width: 100px; }
+table.equip td.x { width: 22px; }
+table.equip button { padding: 0 6px; font-size: 12px; }
+main { display: grid; gap: 18px; min-width: 0; align-content: start; }
+.headline { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+@media (max-width: 1100px) { .headline { grid-template-columns: repeat(2, 1fr); } }
+.stat { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; }
+.stat .k { font-size: 12.5px; color: var(--text-2); }
+.stat .v { font-size: 26px; font-weight: 700; letter-spacing: -0.02em; margin: 2px 0; }
+.stat .s { font-size: 12.5px; color: var(--text-2); }
+.stat .was { color: var(--muted); text-decoration: line-through; font-weight: 500; font-size: 16px; margin-left: 4px; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; min-width: 0; }
+.card h2 { margin-top: 0; }
+.card p.note { color: var(--text-2); font-size: 13px; margin: 6px 0 0; }
+.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+@media (max-width: 1100px) { .row2 { grid-template-columns: 1fr; } }
+.legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 12.5px; color: var(--text-2); margin: 6px 0; }
+.legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; background: var(--c); }
+svg { display: block; width: 100%; height: auto; overflow: visible; }
+svg text { fill: var(--text-2); font-size: 11px; }
+.tip { position: fixed; pointer-events: none; background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: 12.5px; box-shadow: 0 4px 16px rgba(0,0,0,.15); display: none; z-index: 10; max-width: 280px; }
+.status { font-size: 13px; color: var(--text-2); }
+.design-card { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 14px; }
+.design-card b { font-size: 17px; }
+.fin { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 10px; }
+.fin div { background: var(--surface-2); border-radius: 8px; padding: 10px; }
+.fin .v { font-size: 22px; font-weight: 700; }
+.fin .k { font-size: 12px; color: var(--text-2); }
+table.data { width: 100%; border-collapse: collapse; font-size: 13px; }
+table.data th, table.data td { text-align: right; padding: 5px 6px; border-bottom: 1px solid var(--border); }
+table.data th:first-child, table.data td:first-child { text-align: left; }
+.scroll { overflow-x: auto; }
+footer { max-width: 1400px; margin: 0 auto; padding: 0 24px 32px; color: var(--text-2); font-size: 12.5px; }
+.pill { font-size: 12px; padding: 2px 8px; border-radius: 999px; background: var(--surface-2); }
+.ok { color: var(--good); font-weight: 600; }
+.no { color: var(--bad); font-weight: 600; }
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Gridless Clinic Sizer</h1>
+  <p>How much solar and battery does a Nigerian hospital ward need so its oxygen, incubators and vaccine fridge never lose power through 8–20 hours of daily grid outage? This tool simulates thousands of days on 24 years of real satellite weather, finds the cheapest design that meets your reliability target, and compares a lease-to-own payment with today's diesel bill.</p>
+</header>
+
+<div class="layout">
+  <aside class="panel" id="inputs">
+    <h2>Site and outages</h2>
+    <div class="field"><label for="city">City preset</label><select id="city"></select>
+      <div class="src" id="city-src"></div></div>
+    <div class="field"><label for="outageMinH">Shortest daily outage (h)</label><input id="outageMinH" type="number" min="0" max="24" step="1"></div>
+    <div class="field"><label for="outageMaxH">Longest daily outage (h)</label><input id="outageMaxH" type="number" min="0" max="24" step="1"></div>
+    <div class="field"><label for="reliabilityTargetPct">Reliability target: max % of days with a critical gap (95% upper bound)</label><input id="reliabilityTargetPct" type="number" min="0.05" max="20" step="0.05"></div>
+
+    <h2>Ward equipment</h2>
+    <table class="equip" id="equip"><thead><tr><th>Device</th><th>W</th><th>Qty</th><th>Duty</th><th>From</th><th>To</th><th title="Critical">Crit</th><th></th></tr></thead><tbody></tbody></table>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px"><button id="add-row" type="button">+ Add device</button><span class="tag example">example — replace</span></div>
+    <p class="status" id="load-summary"></p>
+
+    <h2>Generator</h2>
+    <div class="field"><label for="gensetKW">Rated size (kW)</label><input id="gensetKW" type="number" min="0" step="1"></div>
+    <div class="field"><label for="gensetStartFailPct">Outages it cannot run (no fuel, fault) %</label><input id="gensetStartFailPct" type="number" min="0" max="100" step="0.5"></div>
+    <div class="field"><label for="fuelInterceptLPerHrPerKW">Fuel intercept (L/h per rated kW)</label><input id="fuelInterceptLPerHrPerKW" type="number" min="0" step="0.01"></div>
+    <div class="field"><label for="fuelSlopeLPerKWh">Fuel slope (L per kWh out)</label><input id="fuelSlopeLPerKWh" type="number" min="0" step="0.01">
+      <div class="src"></div></div>
+    <div class="field"><label for="gensetOMPerHour">Maintenance ($ per run hour)</label><input id="gensetOMPerHour" type="number" min="0" step="0.1"></div>
+    <label class="check"><input type="checkbox" id="dieselCarriesNonCritical"> Generator also runs non-critical load</label>
+
+    <h2>Battery</h2>
+    <div class="field"><label for="batteryRoundTripPct">Round-trip efficiency %</label><input id="batteryRoundTripPct" type="number" min="50" max="100" step="1"></div>
+    <div class="field"><label for="batteryUsableFracPct">Usable share of capacity %</label><input id="batteryUsableFracPct" type="number" min="10" max="100" step="1"></div>
+    <div class="field"><label for="batteryReserveFracPct">Reserve kept for critical load %</label><input id="batteryReserveFracPct" type="number" min="0" max="100" step="5"></div>
+    <label class="check"><input type="checkbox" id="gridCharge"> Charge battery from the grid when it is on</label>
+
+    <h2>Prices (USD)</h2>
+    <div class="field"><label for="dieselPrice">Diesel ($/L)</label><input id="dieselPrice" type="number" min="0" step="0.01"><div class="src"></div></div>
+    <div class="field"><label for="gridTariff">Grid tariff ($/kWh)</label><input id="gridTariff" type="number" min="0" step="0.01"></div>
+    <div class="field"><label for="pvCostPerKW">Solar installed ($/kW)</label><input id="pvCostPerKW" type="number" min="0" step="10"></div>
+    <div class="field"><label for="battCostPerKWh">Battery installed ($/kWh)</label><input id="battCostPerKWh" type="number" min="0" step="10"></div>
+    <div class="field"><label for="discountRatePct">Discount rate %/yr</label><input id="discountRatePct" type="number" min="0" step="0.5"></div>
+    <div class="field"><label for="pvLifeYears">Solar life (yr)</label><input id="pvLifeYears" type="number" min="1" step="1"></div>
+    <div class="field"><label for="battLifeYears">Battery life (yr)</label><input id="battLifeYears" type="number" min="1" step="1"></div>
+
+    <h2>Lease-to-own</h2>
+    <div class="field"><label for="downPaymentFracPct">Down payment %</label><input id="downPaymentFracPct" type="number" min="0" max="100" step="1"></div>
+    <div class="field"><label for="loanRatePct">Interest %/yr</label><input id="loanRatePct" type="number" min="0" step="0.5"></div>
+    <div class="field"><label for="loanTermMonths">Term (months)</label><input id="loanTermMonths" type="number" min="1" step="1"></div>
+
+    <h2>Search</h2>
+    <div class="field"><label for="pvMaxKW">Largest solar array (kW)</label><input id="pvMaxKW" type="number" min="1" step="1"></div>
+    <div class="field"><label for="pvStepKW">Solar step (kW)</label><input id="pvStepKW" type="number" min="0.5" step="0.5"></div>
+    <div class="field"><label for="battMaxKWh">Largest battery (kWh)</label><input id="battMaxKWh" type="number" min="1" step="1"></div>
+    <div class="field"><label for="battStepKWh">Battery step (kWh)</label><input id="battStepKWh" type="number" min="1" step="1"></div>
+    <div class="field"><label for="searchN">Simulated days per design</label><input id="searchN" type="number" min="200" step="100"></div>
+    <div class="field"><label for="confirmN">Fresh days to confirm</label><input id="confirmN" type="number" min="200" step="100"></div>
+    <div class="field"><label for="seed">Random seed</label><input id="seed" type="number" step="1"></div>
+
+    <button class="primary" id="run" type="button">Size the system</button>
+    <p class="status" id="status">Loading data…</p>
+    <button id="reset" type="button" style="width:100%">Reset to example values</button>
+  </aside>
+
+  <main>
+    <section class="headline" id="headline" aria-live="polite"></section>
+
+    <section class="card">
+      <h2>Recommended design</h2>
+      <div class="design-card" id="design-card"></div>
+      <p class="note" id="design-note"></p>
+    </section>
+
+    <section class="row2">
+      <div class="card">
+        <h2>Reliability map: % of days with a critical power gap</h2>
+        <div id="heatmap"></div>
+        <p class="note">Each cell is one design scored on the same simulated days. Outlined cells meet the target (95% upper bound). The star is the cheapest one that also passed a check on fresh days. Hover a cell for details; click it to inspect that design.</p>
+      </div>
+      <div class="card">
+        <h2>An outage day, hour by hour <span class="pill" id="day-label"></span></h2>
+        <div class="legend"><span style="--c:var(--pv)">Solar</span><span style="--c:var(--battery)">Battery</span><span style="--c:var(--diesel)">Diesel</span><span style="--c:var(--grid)">Grid</span><span style="--c:var(--unserved)">Critical load (line)</span></div>
+        <div id="dayplot"></div>
+        <label class="check"><input type="checkbox" id="genFail"> Generator fails today (no fuel)</label>
+        <p class="note" id="day-note"></p>
+      </div>
+    </section>
+
+    <section class="row2">
+      <div class="card">
+        <h2>Today's diesel bill vs lease-to-own</h2>
+        <div class="fin" id="fin"></div>
+        <div class="legend"><span style="--c:var(--diesel)">Keep running on diesel</span><span style="--c:var(--grid)">Lease-to-own solar + battery</span></div>
+        <div id="cashplot"></div>
+        <p class="note" id="fin-note"></p>
+      </div>
+      <div class="card">
+        <h2>How the answer moves with outage length</h2>
+        <p class="note" style="margin:0 0 8px">Re-runs the full search with every day's outage fixed at 8, 12, 16 and 20 hours (other inputs as set).</p>
+        <button id="sweep" type="button">Run outage sweep</button>
+        <div class="scroll"><table class="data" id="sweep-table"></table></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Today vs recommended, side by side</h2>
+      <div class="scroll"><table class="data" id="compare"></table></div>
+      <p class="note">Status quo = the ward as it runs now: no solar, no battery, the generator carries everything during outages and nothing when it cannot run. Both columns are scored on the same fresh simulated days.</p>
+    </section>
+  </main>
+</div>
+
+<footer>
+  Data: hourly solar output from <a href="https://developer.nlr.gov/docs/solar/pvwatts/v8/">NLR PVWatts v8</a>; daily irradiance 2001–2024 from <a href="https://power.larc.nasa.gov/">NASA POWER</a>; diesel price from <a href="https://www.globalpetrolprices.com/Nigeria/diesel_prices/">GlobalPetrolPrices.com</a> (26 Oct 2026). Values tagged <span class="tag example">example — replace</span> are placeholders for a facility's own numbers. Source and method: see the project README. MIT licence, © 2026 Joshua Yeung.
+</footer>
+
+<div class="tip" id="tip"></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
