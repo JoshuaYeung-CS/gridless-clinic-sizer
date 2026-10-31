@@ -1,0 +1,1 @@
+{"name":"gridless-clinic-sizer","version":"1.0.0","private":true,"type":"module","scripts":{"test":"node --test","report":"node scripts/report.mjs"},"license":"MIT"}
