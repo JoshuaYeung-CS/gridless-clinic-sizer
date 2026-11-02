@@ -56,7 +56,11 @@ def shoot(browser, name, viewport, scheme="light", full=True, before=None):
 
 def run_sweep(page):
     page.click("#sweep")
-    page.wait_for_function("document.querySelectorAll('#sweep-table tbody tr').length === 4 && !document.querySelector('#sweep').disabled", timeout=120000)
+    page.wait_for_function(
+        "document.querySelectorAll('#sweep-table tbody tr').length === 4"
+        " && !document.querySelector('#sweep').disabled",
+        timeout=120000,
+    )
 
 
 def main() -> int:

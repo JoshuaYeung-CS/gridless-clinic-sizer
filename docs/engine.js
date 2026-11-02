@@ -422,6 +422,7 @@ export function evaluateStatusQuo(scen, load, inputs) {
 
 // ---------- design search ----------
 
+/** Inclusive grid lo, lo + step, ..., hi, rounded to 3 decimals so float steps land exactly. */
 export function range(lo, hi, step) {
   const out = [];
   for (let x = lo; x <= hi + 1e-9; x += step) out.push(Math.round(x * 1000) / 1000);
@@ -441,6 +442,7 @@ export function searchDesigns(scen, load, inputs, pvGrid, battGrid, target) {
   return { pvGrid, battGrid, results, best, target };
 }
 
+/** Lowest cost per day among results whose upper bound meets the target; ties go to lower capital. */
 export function pickBest(results, target) {
   let best = null;
   for (const r of results) {

@@ -1,5 +1,7 @@
 # Gridless Clinic Sizer
 
+A free browser tool that sizes solar and battery for a Nigerian hospital ward facing 8–20 hours of daily grid outage, checks the design by Monte Carlo on 24 years of real weather, and prices it against the diesel bill it replaces.
+
 **Kano ward: 16 kW of solar + 40 kWh of battery cuts the days a ward's critical equipment loses power from 4.9% to 0.08% (95% CI 0.03%–0.21%) and diesel from 23.2 to 0.13 L/day. On a lease-to-own plan the ward pays $808 a month instead of $1,275 today.**
 
 Scored on 5,000 simulated days the design search never saw, with 8–20 h of grid outage every day and a generator that cannot run on 5% of outages. Reproduce it with `node scripts/report.mjs`.
@@ -26,17 +28,6 @@ A facility manager needs three answers before talking to an installer or a lende
 - **Financing panel.** Today's monthly diesel + grid bill against a lease-to-own payment plus the new running cost. It shows the month the plan pulls ahead and a 10-year cumulative cash chart.
 - **Outage sweep.** Re-runs the search with outages fixed at 8, 12, 16 and 20 h.
 - **Every input is labelled.** A green *cited* tag links to its source. A yellow *example — replace* tag marks a placeholder for the facility's own number.
-
-## Required parts (IAS: "Send your project, demo video, and details before the deadline")
-
-| Required part | Where it is | Status |
-|---|---|---|
-| Project | Live tool (GitHub Pages) + this repository | Built; repo + Pages link: see top of this README |
-| Demo video | Recorded from [DEMO-SCRIPT.md](DEMO-SCRIPT.md), ≤ 3 min | Script ready |
-| Details | Project write-up fields (name, problem, solution, data, limits, rollout plan) | Drafted |
-| Realistic in 6–18 months | [Rollout plan](#618-month-rollout-plan) below | ✓ |
-| Pillars | Availability (24-hour power), Affordability (lease-to-own vs diesel), Access (free browser tool, no login) | ✓ |
-| Track | Digital solutions, non-residential (hospitals) | ✓ |
 
 ## Quick start
 
@@ -132,6 +123,19 @@ Tests (`node --test`, 27 tests) cover:
 | 3–6 | Size each ward with the tool. Get two installer quotes. Arrange lease-to-own through a solar finance company or a development-bank facility, using the tool's monthly comparison as the credit memo. |
 | 6–12 | Install (solar + battery systems of this size typically take days to weeks). Keep the generator as backup. Compare metered gap days and diesel litres against the tool's prediction. |
 | 12–18 | Publish the predicted-vs-measured comparison. Add a multi-day weather bootstrap and real outage logs. Offer the tool to state primary-health-care boards for the next wave of facilities. |
+
+## How it meets the IAS Global Energy Hackathon brief
+
+The brief: "Send your project, demo video, and details before the deadline".
+
+| Required part | Where it is | Status |
+|---|---|---|
+| Project | Live tool (GitHub Pages) + this repository | Built; live link at the top of this README |
+| Demo video | Recorded from [DEMO-SCRIPT.md](DEMO-SCRIPT.md), ≤ 3 min | Shot list in DEMO-SCRIPT.md |
+| Details | Project write-up fields (name, problem, solution, data, limits, rollout plan) | Drafted |
+| Realistic in 6–18 months | [Rollout plan](#618-month-rollout-plan) below | ✓ |
+| Pillars | Availability (24-hour power), Affordability (lease-to-own vs diesel), Access (free browser tool, no login) | ✓ |
+| Track | Digital solutions, non-residential (hospitals) | ✓ |
 
 ## Tech stack
 
