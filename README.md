@@ -133,7 +133,7 @@ The brief: "Send your project, demo video, and details before the deadline".
 | Project | Live tool (GitHub Pages) + this repository | Built; live link at the top of this README |
 | Demo video | Recorded from [DEMO-SCRIPT.md](DEMO-SCRIPT.md), ≤ 3 min | Shot list in DEMO-SCRIPT.md |
 | Details | Project write-up fields (name, problem, solution, data, limits, rollout plan) | Drafted |
-| Realistic in 6–18 months | [Rollout plan](#618-month-rollout-plan) below | ✓ |
+| Realistic in 6–18 months | [Rollout plan](#618-month-rollout-plan) above | ✓ |
 | Pillars | Availability (24-hour power), Affordability (lease-to-own vs diesel), Access (free browser tool, no login) | ✓ |
 | Track | Digital solutions, non-residential (hospitals) | ✓ |
 
